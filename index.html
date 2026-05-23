@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SalesCast · ML Forecasting Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  /* ── Reset & Base ───────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #080b12;
+    --surface:  #0f1522;
+    --card:     #141929;
+    --border:   #1e2a3f;
+    --accent:   #6ee7b7;
+    --amber:    #f59e0b;
+    --rose:     #f87171;
+    --blue:     #60a5fa;
+    --purple:   #a78bfa;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --radius:   12px;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Background Grid ────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(110,231,183,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(110,231,183,.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ─────────────────────────────────────── */
+  .shell {
+    position: relative; z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Header ─────────────────────────────────────── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: var(--font-head);
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent); }
+  .header-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: rgba(110,231,183,.1);
+    color: var(--accent);
+    border: 1px solid rgba(110,231,183,.25);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── Two-Column Grid ────────────────────────────── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media(max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Card ───────────────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ── Form Controls ──────────────────────────────── */
+  .field { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  input[type="file"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    text-align: center;
+  }
+  input[type="file"]:hover {
+    border-color: var(--accent);
+    background: rgba(110,231,183,.04);
+    color: var(--text);
+  }
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s;
+    appearance: none;
+  }
+  select:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(110,231,183,.12);
+  }
+
+  /* Model pills */
+  .model-pills {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .pill {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+    font-family: var(--font-mono);
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  .pill.active {
+    background: rgba(110,231,183,.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  input[name="model"] { display: none; }
+
+  /* Range slider */
+  .range-wrap { position: relative; }
+  input[type="range"] {
+    width: 100%; height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+    accent-color: var(--accent);
+  }
+  .range-val {
+    position: absolute; right: 0; top: -22px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  /* Run button */
+  .btn-run {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--accent), #34d399);
+    color: #051c14;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font-head);
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+    margin-top: 8px;
+  }
+  .btn-run:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-run:active { transform: translateY(0); }
+  .btn-run:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+  /* Sample data info */
+  .info-box {
+    background: rgba(96,165,250,.06);
+    border: 1px solid rgba(96,165,250,.2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--blue);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .info-box strong { display: block; margin-bottom: 3px; }
+
+  /* ── Results Panel ──────────────────────────────── */
+  .results-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .kpi-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: 20px; font-weight: 500;
+    color: var(--accent);
+  }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-value.blue  { color: var(--blue);  }
+  .kpi-value.rose  { color: var(--rose);  }
+
+  /* Metrics row */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media(max-width:700px) { .metrics-row { grid-template-columns: repeat(2,1fr); } }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .metric-name {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+  }
+  .metric-hint { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* Chart card */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chart-title {
+    font-family: var(--font-head);
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .chart-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    background: rgba(110,231,183,.1);
+    color: var(--accent);
+    border: 1px solid rgba(110,231,183,.2);
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
+  .chart-body { padding: 0; }
+  .chart-body img {
+    width: 100%;
+    display: block;
+  }
+
+  /* Tab system for charts */
+  .tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
+  .tab {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    padding: 7px 14px;
+    border-radius: 6px 6px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    cursor: pointer;
+    color: var(--muted);
+    background: none;
+    transition: all .15s;
+  }
+  .tab.active {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .tab-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    overflow: hidden;
+    margin: 0 0 0 0;
+  }
+  .tab-panel img { width: 100%; display: block; }
+
+  /* Forecast table */
+  .table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  thead th {
+    position: sticky; top: 0;
+    background: var(--surface);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,.03);
+    transition: background .1s;
+  }
+  tbody tr:hover { background: rgba(110,231,183,.04); }
+  tbody td {
+    padding: 9px 16px;
+    color: var(--text);
+  }
+  td.sales-val { color: var(--accent); }
+  td.idx { color: var(--muted); }
+
+  /* Loader */
+  .loader {
+    display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 0;
+    gap: 20px;
+  }
+  .loader.active { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 80px 0; gap: 16px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .empty-icon { font-size: 48px; opacity: .4; }
+  .empty-title {
+    font-family: var(--font-head);
+    font-size: 18px; font-weight: 700;
+    color: var(--text); opacity: .5;
+  }
+  .empty-sub { font-size: 13px; max-width: 300px; line-height: 1.6; }
+
+  /* Error */
+  .error-box {
+    background: rgba(248,113,113,.06);
+    border: 1px solid rgba(248,113,113,.2);
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: var(--rose);
+    font-size: 13px;
+    display: none;
+  }
+  .error-box.active { display: block; }
+
+  /* Data summary */
+  .data-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .ds-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+  .ds-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .8px; }
+  .ds-val { color: var(--text); font-family: var(--font-mono); margin-top: 3px; }
+
+  /* Section divider */
+  .section-label {
+    font-family: var(--font-head);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--border);
+  }
+
+  /* Model tag */
+  .model-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(167,139,250,.1);
+    color: var(--purple);
+    border: 1px solid rgba(167,139,250,.2);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Download button */
+  .btn-dl {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: rgba(110,231,183,.08);
+    color: var(--accent);
+    border: 1px solid rgba(110,231,183,.2);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .2s;
+  }
+  .btn-dl:hover { background: rgba(110,231,183,.14); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📈</div>
+      <div class="logo-text">Sales<span>Cast</span></div>
+    </div>
+    <div class="header-badge">ML Forecasting · v2.0</div>
+  </header>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+
+    <!-- ── Left: Control Panel ── -->
+    <aside>
+      <div class="card">
+        <div class="card-title">Configuration</div>
+
+        <div class="info-box">
+          <strong>📦 Sample Dataset Ready</strong>
+          Leave upload empty to use the bundled retail dataset with 3 stores, 3 products, and 3 years of daily sales data.
+        </div>
+
+        <form id="forecast-form">
+          <div class="field">
+            <label>Upload Sales CSV</label>
+            <input type="file" name="file" id="file-input" accept=".csv"/>
+          </div>
+
+          <div class="field">
+            <label>Forecasting Model</label>
+            <div class="model-pills">
+              <div class="pill active" data-val="xgboost">XGBoost</div>
+              <div class="pill" data-val="prophet">Prophet</div>
+              <div class="pill" data-val="arima">ARIMA</div>
+            </div>
+            <input type="hidden" name="model" id="model-input" value="xgboost"/>
+          </div>
+
+          <div class="field">
+            <label>Forecast Horizon</label>
+            <div class="range-wrap">
+              <span class="range-val" id="horizon-label">30 days</span>
+              <input type="range" name="horizon" id="horizon-slider"
+                     min="7" max="180" value="30" step="1"/>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-run" id="run-btn">
+            ▶ Run Forecast
+          </button>
+        </form>
+      </div>
+
+      <!-- Expected CSV format -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">CSV Format</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);line-height:2">
+          <span style="color:var(--accent)">date</span> — YYYY-MM-DD<br>
+          <span style="color:var(--accent)">sales</span> — numeric (required)<br>
+          <span style="color:var(--muted)">store_id</span> — optional<br>
+          <span style="color:var(--muted)">product_id</span> — optional<br>
+          <span style="color:var(--muted)">category</span> — optional<br>
+          <span style="color:var(--muted)">promotion</span> — 0/1<br>
+          <span style="color:var(--muted)">holiday</span> — 0/1<br>
+          <span style="color:var(--muted)">price</span> — optional
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Right: Results ── -->
+    <main class="results-panel">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">🔮</div>
+        <div class="empty-title">Ready to Forecast</div>
+        <div class="empty-sub">Configure your model on the left and click Run Forecast to generate predictions.</div>
+      </div>
+
+      <!-- Loader -->
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text" id="loader-msg">Training model…</div>
+      </div>
+
+      <!-- Error -->
+      <div class="error-box" id="error-box"></div>
+
+      <!-- Results (hidden until run) -->
+      <div id="results" style="display:none">
+
+        <!-- Header row -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div class="section-label" style="margin-bottom:4px">Forecast Result</div>
+            <span class="model-tag" id="model-tag"><span class="dot"></span> XGBoost</span>
+          </div>
+          <a class="btn-dl" id="download-csv" href="#" download="forecast.csv">⬇ Export CSV</a>
+        </div>
+
+        <!-- Data Summary -->
+        <div class="section-label">Dataset Overview</div>
+        <div class="data-summary" id="data-summary"></div>
+
+        <!-- Accuracy Metrics -->
+        <div class="section-label" style="margin-top:20px">Model Accuracy</div>
+        <div class="metrics-row" id="metrics-row"></div>
+
+        <!-- Monthly chart -->
+        <div class="section-label" style="margin-top:20px">Monthly Sales History</div>
+        <div class="chart-card">
+          <div class="chart-body" id="monthly-chart"></div>
+        </div>
+
+        <!-- Main forecast chart + tabs -->
+        <div class="section-label" style="margin-top:20px">Analysis Charts</div>
+        <div>
+          <div class="tabs" id="chart-tabs"></div>
+          <div class="tab-panel">
+            <div id="chart-panels"></div>
+          </div>
+        </div>
+
+        <!-- Forecast Table -->
+        <div class="section-label" style="margin-top:20px">Forecast Values (first 30 days)</div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date</th>
+                  <th>Forecasted Sales ($)</th>
+                  <th>Day</th>
+                </tr>
+              </thead>
+              <tbody id="forecast-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /results -->
+    </main>
+  </div><!-- /main-grid -->
+</div><!-- /shell -->
+
+<script>
+// ── Model pills ──────────────────────────────────────────
+document.querySelectorAll('.pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    document.getElementById('model-input').value = pill.dataset.val;
+  });
+});
+
+// ── Horizon slider ───────────────────────────────────────
+const slider = document.getElementById('horizon-slider');
+const label  = document.getElementById('horizon-label');
+slider.addEventListener('input', () => {
+  label.textContent = slider.value + ' days';
+});
+
+// ── Form submit ──────────────────────────────────────────
+const form    = document.getElementById('forecast-form');
+const runBtn  = document.getElementById('run-btn');
+const loader  = document.getElementById('loader');
+const loaderMsg = document.getElementById('loader-msg');
+const results = document.getElementById('results');
+const empty   = document.getElementById('empty-state');
+const errBox  = document.getElementById('error-box');
+
+const LOADER_MSGS = [
+  'Parsing dataset…',
+  'Engineering features…',
+  'Training model…',
+  'Generating forecast…',
+  'Rendering charts…',
+];
+let loaderInterval;
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  // Show loader
+  empty.style.display   = 'none';
+  results.style.display = 'none';
+  errBox.classList.remove('active');
+  loader.classList.add('active');
+  runBtn.disabled = true;
+
+  let mi = 0;
+  loaderMsg.textContent = LOADER_MSGS[0];
+  loaderInterval = setInterval(() => {
+    mi = (mi + 1) % LOADER_MSGS.length;
+    loaderMsg.textContent = LOADER_MSGS[mi];
+  }, 1400);
+
+  try {
+    const fd = new FormData(form);
+    // If no file selected, don't include the field
+    const fileInput = document.getElementById('file-input');
+    if (!fileInput.files.length) fd.delete('file');
+
+    const res  = await fetch('/api/forecast', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    clearInterval(loaderInterval);
+    loader.classList.remove('active');
+
+    if (data.error) throw new Error(data.error);
+
+    renderResults(data);
+    results.style.display = 'block';
+  } catch (err) {
+    clearInterval(loaderInterval);
+    loader.classList.remove('active');
+    errBox.textContent = '⚠ ' + err.message;
+    errBox.classList.add('active');
+    empty.style.display = 'flex';
+  } finally {
+    runBtn.disabled = false;
+  }
+});
+
+// ── Render ───────────────────────────────────────────────
+function renderResults(data) {
+  // Model tag
+  document.getElementById('model-tag').innerHTML =
+    `<span class="dot"></span> ${data.model}`;
+
+  // Data summary
+  const ds = data.data_summary || {};
+  const dsSummary = document.getElementById('data-summary');
+  dsSummary.innerHTML = Object.entries(ds).map(([k, v]) => `
+    <div class="ds-item">
+      <div class="ds-label">${k.replace(/_/g,' ')}</div>
+      <div class="ds-val">${v}</div>
+    </div>`).join('');
+
+  // Metrics
+  const m = data.metrics || {};
+  const metricColors = { MAE:'', RMSE:'rose', MAPE:'amber', R2:'blue' };
+  const metricHints  = {
+    MAE:  'Avg absolute error',
+    RMSE: 'Root mean sq error',
+    MAPE: '% avg error',
+    R2:   'Variance explained'
+  };
+  document.getElementById('metrics-row').innerHTML =
+    Object.entries(m).map(([k, v]) => `
+      <div class="metric-card">
+        <div class="metric-name">${k}</div>
+        <div class="metric-val ${metricColors[k]||''}">${k==='MAPE'?v+'%':v}</div>
+        <div class="metric-hint">${metricHints[k]||''}</div>
+      </div>`).join('');
+
+  // Monthly chart
+  const charts = data.charts || {};
+  if (charts.monthly) {
+    document.getElementById('monthly-chart').innerHTML =
+      `<img src="data:image/png;base64,${charts.monthly}" alt="Monthly Sales"/>`;
+  }
+
+  // Chart tabs
+  const chartMap = {
+    forecast:   '📈 Forecast',
+    importance: '🏆 Importance',
+    components: '📅 Components',
+    residuals:  '🔬 Residuals',
+  };
+  const tabsEl   = document.getElementById('chart-tabs');
+  const panelsEl = document.getElementById('chart-panels');
+  tabsEl.innerHTML   = '';
+  panelsEl.innerHTML = '';
+
+  let first = true;
+  for (const [key, label] of Object.entries(chartMap)) {
+    if (!charts[key]) continue;
+    const tab = document.createElement('button');
+    tab.className = 'tab' + (first ? ' active' : '');
+    tab.textContent = label;
+    tab.dataset.target = key;
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + key).classList.add('active');
+    });
+    tabsEl.appendChild(tab);
+
+    const panel = document.createElement('div');
+    panel.className = 'tab-content' + (first ? ' active' : '');
+    panel.id = 'panel-' + key;
+    panel.innerHTML = `<img src="data:image/png;base64,${charts[key]}" alt="${label}"/>`;
+    panelsEl.appendChild(panel);
+    first = false;
+  }
+
+  // Forecast table
+  const tbody = document.getElementById('forecast-tbody');
+  const DAYS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  tbody.innerHTML = (data.forecast_table || []).map((row, i) => {
+    const d   = new Date(row.date + 'T00:00:00');
+    const day = DAYS[d.getDay()];
+    const isWknd = d.getDay() === 0 || d.getDay() === 6;
+    return `<tr>
+      <td class="idx">${i + 1}</td>
+      <td>${row.date}</td>
+      <td class="sales-val">$${Number(row.sales).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+      <td style="color:${isWknd?'var(--amber)':'var(--muted)'}">${day}</td>
+    </tr>`;
+  }).join('');
+
+  // Download CSV
+  const csvRows = ['Date,Forecasted Sales'];
+  (data.forecast_dates || []).forEach((d, i) => {
+    csvRows.push(`${d},${(data.forecast_values||[])[i]||''}`);
+  });
+  const csvBlob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+  document.getElementById('download-csv').href = URL.createObjectURL(csvBlob);
+}
+</script>
+</body>
+</html>
